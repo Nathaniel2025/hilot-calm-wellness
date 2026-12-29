@@ -491,7 +491,19 @@
         .from('hc_bookings')
         .select('*, hc_booking_history(*)')
         .order('created_at', { ascending: false });
-      if (error) throw error;
+
+      if (error) {
+        // Fallback: fetch bookings without nested history join if relationship query fails
+        const fallback = await supabase
+          .from('hc_bookings')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (fallback.error) throw fallback.error;
+        bookings = (fallback.data || []).map((row) => mapSqlBooking({ ...row, hc_booking_history: [] }));
+        renderBookings();
+        return;
+      }
+
       bookings = (data || []).map(mapSqlBooking);
       renderBookings();
     }
@@ -512,6 +524,7 @@
     // Initialize Supabase SQL storage (or fall back to persistent localStorage)
     async function initStorage() {
       const statusEl = document.getElementById('syncStatusText');
+      let lastErrorMsg = '';
       if (supabase) {
         try {
           await loadSupabaseBookings();
@@ -527,30 +540,42 @@
           return;
         } catch (err) {
           console.warn('Supabase unavailable, using persistent localStorage:', err);
+          lastErrorMsg = err?.message || err?.code || String(err);
           useSupabase = false;
         }
       }
 
       loadLocalBookings();
-      statusEl.textContent = 'Saved Locally (Offline Fallback • Check Supabase)';
+      statusEl.textContent = lastErrorMsg
+        ? `Saved Locally (Error: ${lastErrorMsg})`
+        : 'Saved Locally (Offline Fallback • Check Supabase)';
       renderBookings();
     }
 
     // Manual Refresh helper
     window.manualRefresh = async function () {
-      if (useSupabase) {
+      const statusEl = document.getElementById('syncStatusText');
+      if (supabase) {
         try {
           await loadSupabaseBookings();
-          showToast('Bookings refreshed!');
+          if (!useSupabase) {
+            useSupabase = true;
+            subscribeSupabaseRealtime();
+          }
+          if (statusEl) statusEl.textContent = 'Live Cloud SQL Sync Enabled (Supabase)';
+          showToast('Bookings refreshed from Supabase!');
+          return;
         } catch (err) {
           console.error('Manual refresh failed:', err);
+          const msg = err?.message || err?.code || String(err);
+          if (statusEl) statusEl.textContent = `Saved Locally (Error: ${msg})`;
           showToast('Could not refresh from Supabase.');
+          return;
         }
-      } else {
-        loadLocalBookings();
-        renderBookings();
-        showToast('Local records refreshed!');
       }
+      loadLocalBookings();
+      renderBookings();
+      showToast('Local records refreshed!');
     };
 
     // Sync updates live across open tabs (index.html <-> admin.html) on the same browser
