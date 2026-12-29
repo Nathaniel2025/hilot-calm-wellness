@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel | Hilot &amp; Calm Wellness</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF6F0',
+            'cream-dark': '#F2EAE0',
+            sage: '#2D4A3E',
+            'sage-light': '#4A6B5D',
+            'sage-muted': '#E6ECE9',
+            terracotta: '#B86B4B',
+            'terracotta-dark': '#9E5538',
+            gold: '#C49A52',
+            charcoal: '#2C2A29',
+            stone: '#6B6560'
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* Senior-friendly readable base & toggleable larger text */
+    html {
+      font-size: 16.5px;
+    }
+    html.text-large {
+      font-size: 19px;
+    }
+
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modal-animate {
+      animation: modalFadeIn 0.25s ease-out forwards;
+    }
+
+    .bg-pattern {
+      background-image: radial-gradient(rgba(45, 74, 62, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+  </style>
+</head>
+<body class="bg-cream text-charcoal font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== 1. ADMIN LOGIN SCREEN ==================== -->
+  <div id="loginView" class="flex-1 flex items-center justify-center p-4 bg-pattern">
+    <div class="modal-animate bg-white rounded-3xl max-w-md w-full p-8 sm:p-10 shadow-2xl border border-sage/15">
+      <!-- Brand Header -->
+      <div class="text-center mb-7">
+        <div class="w-14 h-14 mx-auto rounded-full bg-sage text-cream flex items-center justify-center shadow-md mb-4">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.5-3-7-7.5-7-12 4.5 0 7 2 7 2s2.5-2 7-2c0 4.5-2.5 9-7 12z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V11" />
+          </svg>
+        </div>
+        <span class="inline-block px-3 py-1 rounded-full bg-terracotta/15 text-terracotta text-[11px] font-semibold uppercase tracking-[0.2em] mb-2">
+          Therapist Portal
+        </span>
+        <h1 class="font-serif text-3xl font-semibold text-sage">Hilot &amp; Calm</h1>
+        <p class="text-sm text-stone mt-1">Sign in to review client requests, accept or cancel bookings, and view saved history.</p>
+      </div>
+
+      <!-- Error Message -->
+      <div id="loginError" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"></div>
+
+      <!-- Login Form -->
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label for="adminUsername" class="block text-sm font-medium text-charcoal mb-1.5">Username</label>
+          <input
+            type="text"
+            id="adminUsername"
+            required
+            autocomplete="username"
+            placeholder="Enter admin username"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-sage/20 text-base focus:outline-none focus:ring-2 focus:ring-terracotta"
+          />
+        </div>
+        <div>
+          <label for="adminPassword" class="block text-sm font-medium text-charcoal mb-1.5">Password</label>
+          <input
+            type="password"
+            id="adminPassword"
+            required
+            autocomplete="current-password"
+            placeholder="Enter admin password"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-sage/20 text-base focus:outline-none focus:ring-2 focus:ring-terracotta"
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full py-3.5 rounded-full bg-terracotta text-cream font-semibold text-base hover:bg-terracotta-dark transition-colors shadow-md"
+        >
+          Log In to Dashboard
+        </button>
+      </form>
+
+      <!-- Back to Client Website Link -->
+      <div class="mt-6 pt-5 border-t border-sage/10 text-center">
+        <a href="index.html" class="text-xs font-medium text-sage hover:text-terracotta transition-colors">
+          &larr; Go to Client Website (index.html)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. ADMIN DASHBOARD ==================== -->
+  <div id="dashboardView" class="hidden flex-1 flex-col min-h-screen">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-40 bg-sage text-cream shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-cream/15 flex items-center justify-center">
+            <svg class="w-5 h-5 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.5-3-7-7.5-7-12 4.5 0 7 2 7 2s2.5-2 7-2c0 4.5-2.5 9-7 12z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V11" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-serif text-xl font-semibold leading-none">Hilot &amp; Calm Admin</h1>
+            <p id="syncStatusText" class="text-[11px] text-cream/75 mt-1">Connecting to saved records...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Senior-Friendly Text Size Toggle -->
+          <button
+            type="button"
+            id="textSizeBtn"
+            onclick="toggleTextSize()"
+            class="px-3 py-1.5 rounded-full bg-cream/15 hover:bg-cream/25 text-xs font-bold transition-colors"
+            title="Toggle Larger Text"
+          >
+            A+
+          </button>
+
+          <!-- Download CSV Backup -->
+          <button
+            type="button"
+            onclick="exportBookingsCSV()"
+            class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold text-charcoal text-xs font-semibold hover:bg-cream transition-colors shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export Records (CSV)
+          </button>
+
+          <!-- Log Out -->
+          <button
+            type="button"
+            onclick="handleLogout()"
+            class="px-4 py-2 rounded-full border border-cream/30 text-cream text-xs font-semibold hover:bg-cream/10 transition-colors"
+          >
+            Log Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-6">
+      <!-- Stats Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-sage/10 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-stone font-medium">Total Requests</p>
+          <p id="statTotal" class="font-serif text-3xl font-semibold text-sage mt-1">0</p>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200/80 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-amber-800 font-medium">Pending</p>
+          <p id="statPending" class="font-serif text-3xl font-semibold text-amber-700 mt-1">0</p>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-5 border border-emerald-200/80 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-emerald-800 font-medium">Accepted</p>
+          <p id="statAccepted" class="font-serif text-3xl font-semibold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="bg-rose-50 rounded-2xl p-5 border border-rose-200/80 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-rose-800 font-medium">Cancelled</p>
+          <p id="statCancelled" class="font-serif text-3xl font-semibold text-rose-700 mt-1">0</p>
+        </div>
+        <div class="col-span-2 lg:col-span-1 bg-sage-muted rounded-2xl p-5 border border-sage/20 shadow-sm">
+          <p class="text-xs uppercase tracking-wider text-sage font-medium">Total Collected</p>
+          <p id="statRevenue" class="font-serif text-2xl sm:text-3xl font-semibold text-sage mt-1">₱0</p>
+        </div>
+      </section>
+
+      <!-- Filters & Search Bar -->
+      <section class="bg-white rounded-2xl p-4 sm:p-5 border border-sage/10 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setFilter('All')" data-filter="All" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream text-stone hover:bg-sage-muted transition-colors">
+            All
+          </button>
+          <button type="button" onclick="setFilter('Pending')" data-filter="Pending" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-sage text-cream transition-colors">
+            Pending (<span id="pendingTabCount">0</span>)
+          </button>
+          <button type="button" onclick="setFilter('Accepted')" data-filter="Accepted" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream text-stone hover:bg-sage-muted transition-colors">
+            Accepted
+          </button>
+          <button type="button" onclick="setFilter('Cancelled')" data-filter="Cancelled" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream text-stone hover:bg-sage-muted transition-colors">
+            Cancelled
+          </button>
+          <button type="button" onclick="setFilter('History')" data-filter="History" class="filter-btn px-4 py-2 rounded-full text-xs font-semibold bg-cream text-stone hover:bg-sage-muted transition-colors">
+            History Log
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            id="searchInput"
+            oninput="renderBookings()"
+            placeholder="Search client, service, ref no..."
+            class="w-full sm:w-72 px-4 py-2.5 rounded-full bg-cream border border-sage/20 text-xs focus:outline-none focus:ring-2 focus:ring-sage"
+          />
+          <button
+            type="button"
+            onclick="exportBookingsCSV()"
+            class="sm:hidden p-2.5 rounded-full bg-gold text-charcoal"
+            title="Export CSV"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Booking Requests List -->
+      <section id="bookingsContainer" class="space-y-4">
+        <!-- Populated by JS -->
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 3. ACTION MODAL (ACCEPT / CANCEL WITH MESSAGE) ==================== -->
+  <div id="actionModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/70 backdrop-blur-sm">
+    <div class="modal-animate bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-sage/10">
+      <h3 id="actionTitle" class="font-serif text-2xl font-semibold text-sage mb-1">Confirm Action</h3>
+      <p id="actionSubtitle" class="text-xs text-stone mb-4"></p>
+
+      <form id="actionForm" class="space-y-4">
+        <div>
+          <label id="actionMessageLabel" for="actionMessage" class="block text-xs font-medium text-charcoal mb-1.5">Message to Client</label>
+          <textarea
+            id="actionMessage"
+            rows="4"
+            placeholder="Write a message to the client..."
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-sage/20 text-sm focus:outline-none focus:ring-2 focus:ring-sage"
+          ></textarea>
+        </div>
+        <div class="flex gap-3">
+          <button
+            type="button"
+            onclick="closeActionModal()"
+            class="flex-1 py-2.5 rounded-full border border-sage/20 text-stone text-sm font-medium hover:bg-cream transition-colors"
+          >
+            Back
+          </button>
+          <button
+            type="submit"
+            id="actionSubmitBtn"
+            class="flex-1 py-2.5 rounded-full bg-sage text-cream text-sm font-semibold hover:bg-sage-light transition-colors shadow-sm"
+          >
+            Confirm
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 4. PAYMENT MODAL (RECORD / EDIT AMOUNT PAID) ==================== -->
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/70 backdrop-blur-sm">
+    <div class="modal-animate bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-sage/10">
+      <h3 class="font-serif text-2xl font-semibold text-sage mb-1">Record Client Payment</h3>
+      <p id="paymentSubtitle" class="text-xs text-stone mb-4"></p>
+
+      <form id="paymentForm" class="space-y-4">
+        <div>
+          <label for="paymentAmountInput" class="block text-xs font-medium text-charcoal mb-1.5">Amount Paid (₱)</label>
+          <input
+            type="number"
+            id="paymentAmountInput"
+            min="0"
+            step="0.01"
+            required
+            placeholder="e.g., 500"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-sage/20 text-base font-semibold text-sage focus:outline-none focus:ring-2 focus:ring-sage"
+          />
+        </div>
+        <div>
+          <label for="paymentNotesInput" class="block text-xs font-medium text-charcoal mb-1.5">Payment Notes (Optional)</label>
+          <input
+            type="text"
+            id="paymentNotesInput"
+            placeholder="e.g., Cash, GCash, includes transport fee"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-sage/20 text-sm focus:outline-none focus:ring-2 focus:ring-sage"
+          />
+        </div>
+        <div class="flex gap-3">
+          <button
+            type="button"
+            onclick="closePaymentModal()"
+            class="flex-1 py-2.5 rounded-full border border-sage/20 text-stone text-sm font-medium hover:bg-cream transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 rounded-full bg-sage text-cream text-sm font-semibold hover:bg-sage-light transition-colors shadow-sm"
+          >
+            Save Payment
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden max-w-xs bg-sage text-cream px-5 py-3.5 rounded-2xl shadow-xl border border-cream/10 text-sm"></div>
+
+  <!-- ==================== JAVASCRIPT (FIREBASE SYNC + FALLBACK) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      updateDoc,
+      doc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Must match the appId in your client index.html so both sites share the exact same database records!
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'hilot-calm-wellness';
+    const BOOKINGS_STORAGE_KEY = 'hc_bookings_v1';
+
+    // Optional: Paste your Firebase web config here when hosting on GitHub Pages
+    // so clients on different phones and the admin dashboard sync in real time.
+    const MANUAL_FIREBASE_CONFIG = null;
+    // Example:
+    // const MANUAL_FIREBASE_CONFIG = {
+    //   apiKey: "YOUR_API_KEY",
+    //   authDomain: "YOUR_PROJECT.firebaseapp.com",
+    //   projectId: "YOUR_PROJECT_ID",
+    //   storageBucket: "YOUR_PROJECT.appspot.com",
+    //   messagingSenderId: "YOUR_SENDER_ID",
+    //   appId: "YOUR_APP_ID"
+    // };
+
+    // Admin Credentials
+    const ADMIN_CREDENTIALS = {
+      username: 'admin',
+      password: 'Rendilyn2007'
+    };
+
+    // Runtime state variables
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+    let useFirestore = false;
+    let bookings = [];
+    let currentFilter = 'Pending';
+    let activeAction = null;
+    let activePaymentBookingId = null;
+
+    // Save bookings to localStorage (persists even after closing browser/tab)
+    function saveLocalBookings() {
+      try {
+        localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(bookings));
+      } catch (err) {
+        console.warn('Could not save bookings to localStorage:', err);
+      }
+    }
+
+    // Load bookings from localStorage
+    function loadLocalBookings() {
+      try {
+        const raw = localStorage.getItem(BOOKINGS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        bookings = Array.isArray(parsed) ? parsed : [];
+        bookings.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      } catch (err) {
+        console.warn('Could not read bookings from localStorage:', err);
+        bookings = [];
+      }
+    }
+
+    // Initialize Firebase storage (or fall back to persistent localStorage)
+    async function initStorage() {
+      const statusEl = document.getElementById('syncStatusText');
+      try {
+        const configToUse =
+          typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : MANUAL_FIREBASE_CONFIG;
+
+        if (configToUse) {
+          const app = initializeApp(configToUse);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          fbUser = auth.currentUser;
+          if (fbUser) {
+            useFirestore = true;
+            statusEl.textContent = 'Live Cloud Sync Enabled (Firebase)';
+            subscribeBookings();
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Cloud sync unavailable, using persistent localStorage:', err);
+      }
+
+      useFirestore = false;
+      loadLocalBookings();
+      statusEl.textContent = 'Saved Locally (Persistent on this browser • Ready for Firebase)';
+      renderBookings();
+    }
+
+    // Sync updates live across open tabs (index.html <-> admin.html) on the same browser
+    window.addEventListener('storage', (e) => {
+      if (!useFirestore && e.key === BOOKINGS_STORAGE_KEY) {
+        loadLocalBookings();
+        renderBookings();
+      }
+    });
+
+    // Subscribe to real-time Firestore updates
+    function subscribeBookings() {
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'hc_bookings');
+      onSnapshot(
+        colRef,
+        (snapshot) => {
+          bookings = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          bookings.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          renderBookings();
+        },
+        (err) => {
+          console.error('Firestore listener error:', err);
+          showToast('Error syncing with cloud database.');
+        }
+      );
+    }
+
+    // Format timestamp nicely
+    function formatTimestamp(ms) {
+      if (!ms) return '—';
+      try {
+        return new Date(ms).toLocaleString('en-PH', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit'
+        });
+      } catch {
+        return '—';
+      }
+    }
+
+    // Escape HTML to prevent XSS in rendered client notes/messages
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Toast notification helper
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Admin Login Form Submission
+    document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = document.getElementById('adminUsername').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      const errEl = document.getElementById('loginError');
+
+      if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+        errEl.classList.add('hidden');
+        document.getElementById('loginView').classList.add('hidden');
+        const dash = document.getElementById('dashboardView');
+        dash.classList.remove('hidden');
+        dash.classList.add('flex');
+        sessionStorage.setItem('hc_admin_logged_in', '1');
+        renderBookings();
+        showToast('Welcome back, Therapist Admin!');
+      } else {
+        errEl.textContent = 'Invalid username or password. Please try again.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    // Global Log Out
+    window.handleLogout = function () {
+      sessionStorage.removeItem('hc_admin_logged_in');
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('flex');
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('adminPassword').value = '';
+    };
+
+    // Senior-Friendly Text Size Toggle
+    window.toggleTextSize = function () {
+      const isLarge = document.documentElement.classList.toggle('text-large');
+      const btn = document.getElementById('textSizeBtn');
+      if (btn) btn.textContent = isLarge ? 'A-' : 'A+';
+    };
+
+    // Filter Switcher
+    window.setFilter = function (filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-filter') === filter;
+        btn.classList.toggle('bg-sage', active);
+        btn.classList.toggle('text-cream', active);
+        btn.classList.toggle('bg-cream', !active);
+        btn.classList.toggle('text-stone', !active);
+      });
+      renderBookings();
+    };
+
+    // Main Render Function for Stats & Booking Cards
+    window.renderBookings = function () {
+      const total = bookings.length;
+      const pending = bookings.filter((b) => b.status === 'Pending').length;
+      const accepted = bookings.filter((b) => b.status === 'Accepted').length;
+      const cancelled = bookings.filter((b) => b.status === 'Cancelled').length;
+      const revenue = bookings.reduce((sum, b) => sum + (Number(b.amountPaid) || 0), 0);
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statPending').textContent = pending;
+      document.getElementById('statAccepted').textContent = accepted;
+      document.getElementById('statCancelled').textContent = cancelled;
+      document.getElementById('pendingTabCount').textContent = pending;
+      document.getElementById('statRevenue').textContent =
+        '₱' + revenue.toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+      let filtered = bookings.slice();
+      if (currentFilter === 'Pending' || currentFilter === 'Accepted' || currentFilter === 'Cancelled') {
+        filtered = filtered.filter((b) => b.status === currentFilter);
+      }
+
+      if (query) {
+        filtered = filtered.filter((b) => {
+          const haystack = [
+            b.refNo,
+            b.clientName,
+            b.clientEmail,
+            b.clientPhone,
+            b.service,
+            b.locationType,
+            b.address,
+            b.status
+          ]
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(query);
+        });
+      }
+
+      const container = document.getElementById('bookingsContainer');
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-10 text-center border border-sage/10 shadow-sm">
+            <p class="font-serif text-xl text-sage mb-1">No records found</p>
+            <p class="text-sm text-stone">There are no ${currentFilter === 'All' || currentFilter === 'History' ? '' : currentFilter.toLowerCase() + ' '}booking requests matching your view.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((b) => {
+          const statusStyles = {
+            Pending: 'bg-amber-100 text-amber-800 border-amber-200',
+            Accepted: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+            Cancelled: 'bg-rose-100 text-rose-800 border-rose-200'
+          };
+          const badgeClass = statusStyles[b.status] || 'bg-cream text-stone border-sage/20';
+
+          const historyHtml =
+            currentFilter === 'History' && Array.isArray(b.history) && b.history.length
+              ? `
+                <div class="mt-4 pt-3 border-t border-sage/10 space-y-1.5">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-stone">Audit History Log</p>
+                  ${b.history
+                    .map(
+                      (h) => `
+                        <div class="text-xs text-stone flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-cream/70 px-3 py-2 rounded-lg">
+                          <span><strong class="text-sage">${escapeHtml(h.action || h.status)}</strong>${h.note ? ' — ' + escapeHtml(h.note) : ''}</span>
+                          <span class="text-[11px] text-stone/80">${formatTimestamp(h.timestampMs)}</span>
+                        </div>
+                      `
+                    )
+                    .join('')}
+                </div>
+              `
+              : '';
+
+          const paymentHtml =
+            b.status === 'Accepted'
+              ? `
+                <div class="mt-3 p-3 rounded-xl bg-sage-muted/60 border border-sage/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span class="font-semibold text-sage">Payment Recorded:</span>
+                    <span class="font-bold text-charcoal ml-1">${b.amountPaid != null && b.amountPaid !== '' ? '₱' + Number(b.amountPaid).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : 'Not yet recorded'}</span>
+                    ${b.paymentNotes ? `<span class="text-stone ml-2">(${escapeHtml(b.paymentNotes)})</span>` : ''}
+                  </div>
+                  <button
+                    type="button"
+                    onclick="openPaymentModal('${escapeHtml(b.id)}')"
+                    class="px-3 py-1.5 rounded-full bg-sage text-cream font-semibold hover:bg-sage-light transition-colors"
+                  >
+                    ${b.amountPaid != null && b.amountPaid !== '' ? 'Edit Amount Paid' : '+ Input Amount Paid'}
+                  </button>
+                </div>
+              `
+              : '';
+
+          const actionButtons =
+            b.status === 'Pending'
+              ? `
+                <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-sage/10">
+                  <button
+                    type="button"
+                    onclick="openActionModal('${escapeHtml(b.id)}', 'Accepted')"
+                    class="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors shadow-sm"
+                  >
+                    Accept Request
+                  </button>
+                  <button
+                    type="button"
+                    onclick="openActionModal('${escapeHtml(b.id)}', 'Cancelled')"
+                    class="px-4 py-2 rounded-full bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors shadow-sm"
+                  >
+                    Cancel with Message
+                  </button>
+                </div>
+              `
+              : '';
+
+          return `
+            <article class="bg-white rounded-2xl p-5 sm:p-6 border border-sage/10 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="font-serif text-xl font-semibold text-sage">${escapeHtml(b.service || 'Massage Service')}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${escapeHtml(b.status)}</span>
+                    ${b.refNo ? `<span class="text-[11px] font-mono text-stone bg-cream px-2 py-0.5 rounded-full">${escapeHtml(b.refNo)}</span>` : ''}
+                  </div>
+                  <p class="text-sm font-medium text-charcoal">
+                    ${escapeHtml(b.clientName || 'Client')}
+                    ${b.clientPhone ? ` &bull; <span class="text-stone">${escapeHtml(b.clientPhone)}</span>` : ''}
+                  </p>
+                  ${b.clientEmail ? `<p class="text-xs text-stone">${escapeHtml(b.clientEmail)}</p>` : ''}
+                </div>
+                <div class="text-left sm:text-right text-xs text-stone">
+                  <p class="font-semibold text-charcoal">${escapeHtml(b.date || '—')} &bull; ${escapeHtml(b.time || '—')}</p>
+                  <p class="mt-0.5">Requested: ${formatTimestamp(b.createdAtMs)}</p>
+                </div>
+              </div>
+
+              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-cream/60 rounded-xl p-3.5 border border-sage/10">
+                <div>
+                  <span class="font-semibold text-sage block">Location Preference</span>
+                  <span class="text-charcoal">${escapeHtml(b.locationType || '—')}</span>
+                  ${b.address ? `<span class="block text-stone mt-0.5">${escapeHtml(b.address)}</span>` : ''}
+                </div>
+                <div>
+                  <span class="font-semibold text-sage block">Health Notes / Concerns</span>
+                  <span class="text-charcoal">${escapeHtml(b.notes || 'None provided')}</span>
+                </div>
+              </div>
+
+              ${
+                b.therapistMessage
+                  ? `
+                    <div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200/70 text-xs text-amber-900">
+                      <strong>Therapist Message:</strong> ${escapeHtml(b.therapistMessage)}
+                    </div>
+                  `
+                  : ''
+              }
+
+              ${paymentHtml}
+              ${actionButtons}
+              ${historyHtml}
+            </article>
+          `;
+        })
+        .join('');
+    };
+
+    // Open Accept / Cancel Modal
+    window.openActionModal = function (bookingId, status) {
+      activeAction = { bookingId, status };
+      const isAccept = status === 'Accepted';
+      document.getElementById('actionTitle').textContent = isAccept ? 'Accept Booking Request' : 'Cancel Booking Request';
+      document.getElementById('actionSubtitle').textContent = isAccept
+        ? 'Optionally send a confirmation message to the client.'
+        : 'Please write a message explaining why this request is being cancelled.';
+      document.getElementById('actionMessageLabel').textContent = isAccept
+        ? 'Message to Client (Optional)'
+        : 'Cancellation Reason / Message (Required)';
+      const msgInput = document.getElementById('actionMessage');
+      msgInput.value = '';
+      msgInput.required = !isAccept;
+      const submitBtn = document.getElementById('actionSubmitBtn');
+      submitBtn.textContent = isAccept ? 'Accept Request' : 'Cancel Request';
+      submitBtn.className = isAccept
+        ? 'flex-1 py-2.5 rounded-full bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-sm'
+        : 'flex-1 py-2.5 rounded-full bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition-colors shadow-sm';
+
+      const modal = document.getElementById('actionModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeActionModal = function () {
+      activeAction = null;
+      const modal = document.getElementById('actionModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    // Handle Accept / Cancel Form Submit
+    document.getElementById('actionForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeAction) return;
+
+      const msg = document.getElementById('actionMessage').value.trim();
+      if (activeAction.status === 'Cancelled' && !msg) {
+        showToast('Please enter a message explaining the cancellation.');
+        return;
+      }
+
+      const targetBooking = bookings.find((b) => b.id === activeAction.bookingId);
+      const nowMs = Date.now();
+      const prevHistory = Array.isArray(targetBooking?.history) ? targetBooking.history : [];
+      const updates = {
+        status: activeAction.status,
+        therapistMessage: msg,
+        updatedAtMs: nowMs,
+        history: [
+          ...prevHistory,
+          {
+            status: activeAction.status,
+            action: activeAction.status,
+            note: msg || `Marked as ${activeAction.status}`,
+            timestampMs: nowMs
+          }
+        ]
+      };
+
+      if (useFirestore && fbUser && db) {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'hc_bookings', activeAction.bookingId);
+        await updateDoc(ref, updates);
+      } else {
+        const target = bookings.find((b) => b.id === activeAction.bookingId);
+        if (target) Object.assign(target, updates);
+        saveLocalBookings();
+        renderBookings();
+      }
+
+      showToast(`Request ${activeAction.status.toLowerCase()} successfully.`);
+      closeActionModal();
+    });
+
+    // Open Payment Modal
+    window.openPaymentModal = function (bookingId) {
+      const target = bookings.find((b) => b.id === bookingId);
+      if (!target) return;
+      activePaymentBookingId = bookingId;
+      document.getElementById('paymentSubtitle').textContent = `${target.clientName || 'Client'} — ${target.service || 'Service'}`;
+      document.getElementById('paymentAmountInput').value = target.amountPaid ?? '';
+      document.getElementById('paymentNotesInput').value = target.paymentNotes || '';
+      const modal = document.getElementById('paymentModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closePaymentModal = function () {
+      activePaymentBookingId = null;
+      const modal = document.getElementById('paymentModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    // Handle Payment Form Submit
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activePaymentBookingId) return;
+
+      const amount = Number(document.getElementById('paymentAmountInput').value);
+      const notes = document.getElementById('paymentNotesInput').value.trim();
+      const targetBooking = bookings.find((b) => b.id === activePaymentBookingId);
+      const nowMs = Date.now();
+      const prevHistory = Array.isArray(targetBooking?.history) ? targetBooking.history : [];
+
+      const updates = {
+        amountPaid: isNaN(amount) ? 0 : amount,
+        paymentNotes: notes,
+        updatedAtMs: nowMs,
+        history: [
+          ...prevHistory,
+          {
+            status: targetBooking?.status || 'Accepted',
+            action: 'Payment Updated',
+            note: `₱${(isNaN(amount) ? 0 : amount).toLocaleString('en-PH')}${notes ? ' (' + notes + ')' : ''}`,
+            timestampMs: nowMs
+          }
+        ]
+      };
+
+      if (useFirestore && fbUser && db) {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'hc_bookings', activePaymentBookingId);
+        await updateDoc(ref, updates);
+      } else {
+        const target = bookings.find((b) => b.id === activePaymentBookingId);
+        if (target) Object.assign(target, updates);
+        saveLocalBookings();
+        renderBookings();
+      }
+
+      showToast('Payment record saved.');
+      closePaymentModal();
+    });
+
+    // Export Records to CSV
+    window.exportBookingsCSV = function () {
+      if (!bookings.length) {
+        showToast('No records to export yet.');
+        return;
+      }
+      const headers = [
+        'Ref No',
+        'Client Name',
+        'Phone',
+        'Email',
+        'Service',
+        'Date',
+        'Time',
+        'Location',
+        'Address',
+        'Health Notes',
+        'Status',
+        'Therapist Message',
+        'Amount Paid (PHP)',
+        'Payment Notes',
+        'Requested At'
+      ];
+      const rows = bookings.map((b) => [
+        b.refNo || b.id,
+        b.clientName || '',
+        b.clientPhone || '',
+        b.clientEmail || '',
+        b.service || '',
+        b.date || '',
+        b.time || '',
+        b.locationType || '',
+        b.address || '',
+        b.notes || '',
+        b.status || '',
+        b.therapistMessage || '',
+        b.amountPaid != null && b.amountPaid !== '' ? b.amountPaid : '',
+        b.paymentNotes || '',
+        formatTimestamp(b.createdAtMs)
+      ]);
+      const csv = [headers, ...rows]
+        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hilot-calm-records-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Records exported to CSV.');
+    };
+
+    // Restore session if already logged in & start storage sync
+    if (sessionStorage.getItem('hc_admin_logged_in') === '1') {
+      document.getElementById('loginView').classList.add('hidden');
+      const dash = document.getElementById('dashboardView');
+      dash.classList.remove('hidden');
+      dash.classList.add('flex');
+    }
+
+    initStorage();
+  </script>
+</body>
+</html>
