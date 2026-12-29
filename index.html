@@ -603,6 +603,7 @@
           <div>
             <p data-i18n="bookingAsLabel" class="text-xs uppercase tracking-wider text-stone">Booking As</p>
             <p id="bookingUserDisplay" class="font-serif text-lg font-semibold text-sage">—</p>
+            <p id="clientSyncStatus" class="text-[11px] text-stone mt-0.5">Checking cloud SQL sync...</p>
           </div>
           <button
             type="button"
@@ -1366,12 +1367,19 @@
     }
 
     async function initStorage() {
+      const syncEl = document.getElementById('clientSyncStatus');
+      let lastErrorMsg = '';
       if (supabase) {
         try {
-          await loadSupabaseUsers();
+          try {
+            await loadSupabaseUsers();
+          } catch (userErr) {
+            console.warn('Supabase users load warning:', userErr);
+          }
           await loadSupabaseBookings();
           useSupabase = true;
           subscribeSupabaseRealtime();
+          if (syncEl) syncEl.textContent = 'Live Cloud SQL Sync Enabled (Supabase)';
           console.log('Connected to Supabase SQL database.');
           // Auto-refresh every 10 seconds as backup if Realtime replication is delayed
           setInterval(() => {
@@ -1381,6 +1389,7 @@
           }, 10000);
         } catch (err) {
           console.warn('Supabase unavailable, falling back to localStorage:', err);
+          lastErrorMsg = err?.message || err?.code || String(err);
           useSupabase = false;
         }
       }
@@ -1388,6 +1397,11 @@
       if (!useSupabase) {
         loadLocalUsers();
         loadLocalBookings();
+        if (syncEl) {
+          syncEl.textContent = lastErrorMsg
+            ? `Saved Locally (Error: ${lastErrorMsg})`
+            : 'Saved Locally (Offline Fallback)';
+        }
       }
       loadSession();
       renderAuthUI();
@@ -2067,7 +2081,7 @@
       };
 
       try {
-        if (useSupabase) {
+        if (supabase) {
           const { data: inserted, error } = await supabase
             .from('hc_bookings')
             .insert([{
@@ -2089,13 +2103,19 @@
             .single();
 
           if (error) throw error;
+          useSupabase = true;
+          const syncEl = document.getElementById('clientSyncStatus');
+          if (syncEl) syncEl.textContent = 'Live Cloud SQL Sync Enabled (Supabase)';
 
-          await supabase.from('hc_booking_history').insert([{
+          const histRes = await supabase.from('hc_booking_history').insert([{
             booking_id: inserted.id,
             status: 'Pending',
             action: 'Request Submitted',
             note: `Requested ${service} for ${date} at ${time}`
           }]);
+          if (histRes.error) {
+            console.warn('History log insert warning:', histRes.error);
+          }
 
           await loadSupabaseBookings();
         } else {
@@ -2120,7 +2140,8 @@
         updateBadges();
       } catch (err) {
         console.error('Booking submit error:', err);
-        showToast('Could not submit booking request. Please try again.');
+        const msg = err?.message || err?.code || 'Unknown error';
+        showToast(`Could not send to Supabase: ${msg}`);
       }
     });
 
