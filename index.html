@@ -1323,7 +1323,23 @@
         .from('hc_bookings')
         .select('*, hc_booking_history(*)')
         .order('created_at', { ascending: false });
-      if (error) throw error;
+      if (error) {
+        // Fallback: fetch bookings without nested history join if relationship query fails
+        const fallback = await supabase
+          .from('hc_bookings')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (fallback.error) throw fallback.error;
+        bookings = (fallback.data || []).map((row) => mapSqlBooking({ ...row, hc_booking_history: [] }));
+        updateBadges();
+        if (!document.getElementById('clientDashboardModal').classList.contains('hidden')) {
+          renderClientBookings();
+        }
+        if (!document.getElementById('adminPanelModal').classList.contains('hidden')) {
+          renderAdminBookings();
+        }
+        return;
+      }
       bookings = (data || []).map(mapSqlBooking);
       updateBadges();
       if (!document.getElementById('clientDashboardModal').classList.contains('hidden')) {
@@ -1357,6 +1373,12 @@
           useSupabase = true;
           subscribeSupabaseRealtime();
           console.log('Connected to Supabase SQL database.');
+          // Auto-refresh every 10 seconds as backup if Realtime replication is delayed
+          setInterval(() => {
+            if (useSupabase && !document.hidden) {
+              loadSupabaseBookings().catch((err) => console.warn('Auto-refresh failed:', err));
+            }
+          }, 10000);
         } catch (err) {
           console.warn('Supabase unavailable, falling back to localStorage:', err);
           useSupabase = false;
