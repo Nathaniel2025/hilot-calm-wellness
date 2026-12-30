@@ -672,6 +672,21 @@
     }
 
     function subscribeSupabaseRealtime() {
+      // Canvas/sandboxed previews block wss:// WebSocket connections.
+      // Only enable Supabase Realtime on live hosted sites (e.g., GitHub Pages).
+      const isSandboxPreview =
+        location.protocol === 'blob:' ||
+        location.protocol === 'data:' ||
+        location.href === 'about:srcdoc' ||
+        location.hostname.includes('usercontent.goog') ||
+        location.hostname.includes('googleusercontent.com') ||
+        window.self !== window.top;
+
+      if (isSandboxPreview) {
+        console.log('Preview sandbox detected: skipping WebSocket Realtime; using HTTP auto-refresh.');
+        return;
+      }
+
       try {
         supabase
           .channel('hc-admin-realtime')
