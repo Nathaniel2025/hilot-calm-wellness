@@ -163,20 +163,6 @@
             A+
           </button>
 
-          <!-- Manual Refresh Button -->
-          <button
-            type="button"
-            id="refreshBtn"
-            onclick="manualRefresh()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cream/15 hover:bg-cream/25 text-xs font-semibold transition-colors"
-            title="Refresh Bookings"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span class="hidden sm:inline">Refresh</span>
-          </button>
-
           <!-- Download CSV Backup -->
           <button
             type="button"
@@ -224,41 +210,6 @@
         <div class="col-span-2 lg:col-span-1 bg-sage-muted rounded-2xl p-5 border border-sage/20 shadow-sm">
           <p class="text-xs uppercase tracking-wider text-sage font-medium">Total Collected</p>
           <p id="statRevenue" class="font-serif text-2xl sm:text-3xl font-semibold text-sage mt-1">₱0</p>
-        </div>
-      </section>
-
-      <!-- Earnings Summary (Per Day / Week / Month / Year) -->
-      <section class="bg-white rounded-2xl p-5 border border-sage/10 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="font-serif text-xl font-semibold text-sage">Earnings Summary (Kita)</h2>
-            <p class="text-xs text-stone">Base sa booking date (o petsa kung kanus-a gi-record).</p>
-          </div>
-          <span id="summaryPeriodLabel" class="text-[11px] font-medium text-terracotta bg-terracotta/10 px-3 py-1 rounded-full self-start sm:self-auto">
-            Live SQL Calculation
-          </span>
-        </div>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="rounded-xl bg-cream p-4 border border-sage/10">
-            <p class="text-[11px] uppercase tracking-wider text-stone font-semibold">Today</p>
-            <p id="earnToday" class="font-serif text-2xl font-semibold text-sage mt-1">₱0</p>
-            <p id="earnTodayCount" class="text-[11px] text-stone mt-0.5">0 paid bookings</p>
-          </div>
-          <div class="rounded-xl bg-cream p-4 border border-sage/10">
-            <p class="text-[11px] uppercase tracking-wider text-stone font-semibold">This Week</p>
-            <p id="earnWeek" class="font-serif text-2xl font-semibold text-sage mt-1">₱0</p>
-            <p id="earnWeekCount" class="text-[11px] text-stone mt-0.5">0 paid bookings</p>
-          </div>
-          <div class="rounded-xl bg-cream p-4 border border-sage/10">
-            <p class="text-[11px] uppercase tracking-wider text-stone font-semibold">This Month</p>
-            <p id="earnMonth" class="font-serif text-2xl font-semibold text-sage mt-1">₱0</p>
-            <p id="earnMonthCount" class="text-[11px] text-stone mt-0.5">0 paid bookings</p>
-          </div>
-          <div class="rounded-xl bg-sage-muted/70 p-4 border border-sage/20">
-            <p class="text-[11px] uppercase tracking-wider text-sage font-semibold">This Year</p>
-            <p id="earnYear" class="font-serif text-2xl font-semibold text-sage mt-1">₱0</p>
-            <p id="earnYearCount" class="text-[11px] text-sage/80 mt-0.5">0 paid bookings</p>
-          </div>
         </div>
       </section>
 
@@ -393,28 +344,37 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-[70] hidden max-w-xs bg-sage text-cream px-5 py-3.5 rounded-2xl shadow-xl border border-cream/10 text-sm"></div>
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden max-w-xs bg-sage text-cream px-5 py-3.5 rounded-2xl shadow-xl border border-cream/10 text-sm"></div>
 
-  <!-- ==================== JAVASCRIPT (SUPABASE SQL + LOCAL FALLBACK) ==================== -->
+  <!-- ==================== JAVASCRIPT (FIREBASE SYNC + FALLBACK) ==================== -->
   <script type="module">
-    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      updateDoc,
+      doc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // ==================== 1. SUPABASE SQL CONNECTION ====================
-    const SUPABASE_URL = "https://akeaocclwutkjxsdirxp.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_JpNQvTXOBtGv7JihVD0GFQ_jEK2lJSt";
-
-    const isSupabaseConfigured =
-      SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_URL.includes("PASTE_YOUR") &&
-      SUPABASE_ANON_KEY.length > 20 &&
-      !SUPABASE_ANON_KEY.includes("PASTE_YOUR");
-
-    const supabase = isSupabaseConfigured
-      ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-
+    // Must match the appId in your client index.html so both sites share the exact same database records!
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'hilot-calm-wellness';
     const BOOKINGS_STORAGE_KEY = 'hc_bookings_v1';
+
+    // Optional: Paste your Firebase web config here when hosting on GitHub Pages
+    // so clients on different phones and the admin dashboard sync in real time.
+    const MANUAL_FIREBASE_CONFIG = null;
+    // Example:
+    // const MANUAL_FIREBASE_CONFIG = {
+    //   apiKey: "YOUR_API_KEY",
+    //   authDomain: "YOUR_PROJECT.firebaseapp.com",
+    //   projectId: "YOUR_PROJECT_ID",
+    //   storageBucket: "YOUR_PROJECT.appspot.com",
+    //   messagingSenderId: "YOUR_SENDER_ID",
+    //   appId: "YOUR_APP_ID"
+    // };
 
     // Admin Credentials
     const ADMIN_CREDENTIALS = {
@@ -423,47 +383,16 @@
     };
 
     // Runtime state variables
-    let useSupabase = false;
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+    let useFirestore = false;
     let bookings = [];
     let currentFilter = 'Pending';
     let activeAction = null;
     let activePaymentBookingId = null;
 
-    // Map SQL row (snake_case) to app booking object (camelCase)
-    function mapSqlBooking(row) {
-      return {
-        id: row.id,
-        refNo: row.ref_no,
-        clientId: row.client_id,
-        clientName: row.client_name,
-        clientEmail: row.client_email,
-        clientPhone: row.client_phone || '',
-        service: row.service,
-        date: row.booking_date,
-        time: row.booking_time,
-        locationType: row.location_type,
-        address: row.address,
-        notes: row.notes || '',
-        status: row.status,
-        therapistMessage: row.therapist_message || '',
-        amountPaid: row.amount_paid,
-        paymentNotes: row.payment_notes || '',
-        createdAtMs: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
-        updatedAtMs: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
-        history: Array.isArray(row.hc_booking_history)
-          ? row.hc_booking_history
-              .map((h) => ({
-                status: h.status,
-                action: h.action,
-                note: h.note || '',
-                timestampMs: h.created_at ? new Date(h.created_at).getTime() : Date.now()
-              }))
-              .sort((a, b) => a.timestampMs - b.timestampMs)
-          : []
-      };
-    }
-
-    // Save bookings to localStorage (fallback)
+    // Save bookings to localStorage (persists even after closing browser/tab)
     function saveLocalBookings() {
       try {
         localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(bookings));
@@ -472,7 +401,7 @@
       }
     }
 
-    // Load bookings from localStorage (fallback)
+    // Load bookings from localStorage
     function loadLocalBookings() {
       try {
         const raw = localStorage.getItem(BOOKINGS_STORAGE_KEY);
@@ -485,106 +414,68 @@
       }
     }
 
-    // Fetch bookings + history from Supabase SQL
-    async function loadSupabaseBookings() {
-      const { data, error } = await supabase
-        .from('hc_bookings')
-        .select('*, hc_booking_history(*)')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        // Fallback: fetch bookings without nested history join if relationship query fails
-        const fallback = await supabase
-          .from('hc_bookings')
-          .select('*')
-          .order('created_at', { ascending: false });
-        if (fallback.error) throw fallback.error;
-        bookings = (fallback.data || []).map((row) => mapSqlBooking({ ...row, hc_booking_history: [] }));
-        renderBookings();
-        return;
-      }
-
-      bookings = (data || []).map(mapSqlBooking);
-      renderBookings();
-    }
-
-    // Subscribe to real-time Supabase changes
-    function subscribeSupabaseRealtime() {
-      supabase
-        .channel('hc-admin-changes')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'hc_bookings' }, () => {
-          loadSupabaseBookings().catch((err) => console.warn('Realtime bookings refresh failed:', err));
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'hc_booking_history' }, () => {
-          loadSupabaseBookings().catch((err) => console.warn('Realtime history refresh failed:', err));
-        })
-        .subscribe();
-    }
-
-    // Initialize Supabase SQL storage (or fall back to persistent localStorage)
+    // Initialize Firebase storage (or fall back to persistent localStorage)
     async function initStorage() {
       const statusEl = document.getElementById('syncStatusText');
-      let lastErrorMsg = '';
-      if (supabase) {
-        try {
-          await loadSupabaseBookings();
-          useSupabase = true;
-          subscribeSupabaseRealtime();
-          statusEl.textContent = 'Live Cloud SQL Sync Enabled (Supabase)';
-          // Auto-refresh every 10 seconds as backup if Realtime replication is off in Supabase
-          setInterval(() => {
-            if (useSupabase && !document.hidden) {
-              loadSupabaseBookings().catch((err) => console.warn('Auto-refresh failed:', err));
-            }
-          }, 10000);
-          return;
-        } catch (err) {
-          console.warn('Supabase unavailable, using persistent localStorage:', err);
-          lastErrorMsg = err?.message || err?.code || String(err);
-          useSupabase = false;
+      try {
+        const configToUse =
+          typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : MANUAL_FIREBASE_CONFIG;
+
+        if (configToUse) {
+          const app = initializeApp(configToUse);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          fbUser = auth.currentUser;
+          if (fbUser) {
+            useFirestore = true;
+            statusEl.textContent = 'Live Cloud Sync Enabled (Firebase)';
+            subscribeBookings();
+            return;
+          }
         }
+      } catch (err) {
+        console.warn('Cloud sync unavailable, using persistent localStorage:', err);
       }
 
+      useFirestore = false;
       loadLocalBookings();
-      statusEl.textContent = lastErrorMsg
-        ? `Saved Locally (Error: ${lastErrorMsg})`
-        : 'Saved Locally (Offline Fallback • Check Supabase)';
+      statusEl.textContent = 'Saved Locally (Persistent on this browser • Ready for Firebase)';
       renderBookings();
     }
-
-    // Manual Refresh helper
-    window.manualRefresh = async function () {
-      const statusEl = document.getElementById('syncStatusText');
-      if (supabase) {
-        try {
-          await loadSupabaseBookings();
-          if (!useSupabase) {
-            useSupabase = true;
-            subscribeSupabaseRealtime();
-          }
-          if (statusEl) statusEl.textContent = 'Live Cloud SQL Sync Enabled (Supabase)';
-          showToast('Bookings refreshed from Supabase!');
-          return;
-        } catch (err) {
-          console.error('Manual refresh failed:', err);
-          const msg = err?.message || err?.code || String(err);
-          if (statusEl) statusEl.textContent = `Saved Locally (Error: ${msg})`;
-          showToast('Could not refresh from Supabase.');
-          return;
-        }
-      }
-      loadLocalBookings();
-      renderBookings();
-      showToast('Local records refreshed!');
-    };
 
     // Sync updates live across open tabs (index.html <-> admin.html) on the same browser
     window.addEventListener('storage', (e) => {
-      if (!useSupabase && e.key === BOOKINGS_STORAGE_KEY) {
+      if (!useFirestore && e.key === BOOKINGS_STORAGE_KEY) {
         loadLocalBookings();
         renderBookings();
       }
     });
+
+    // Subscribe to real-time Firestore updates
+    function subscribeBookings() {
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'hc_bookings');
+      onSnapshot(
+        colRef,
+        (snapshot) => {
+          bookings = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          bookings.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          renderBookings();
+        },
+        (err) => {
+          console.error('Firestore listener error:', err);
+          showToast('Error syncing with cloud database.');
+        }
+      );
+    }
 
     // Format timestamp nicely
     function formatTimestamp(ms) {
@@ -691,67 +582,6 @@
       document.getElementById('pendingTabCount').textContent = pending;
       document.getElementById('statRevenue').textContent =
         '₱' + revenue.toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
-      // Calculate Earnings Summary (Today, This Week, This Month, This Year)
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-      const endOfToday = startOfToday + 24 * 60 * 60 * 1000 - 1;
-
-      const dayOfWeek = now.getDay(); // 0 = Sunday
-      const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek).getTime();
-      const endOfWeek = startOfWeek + 7 * 24 * 60 * 60 * 1000 - 1;
-
-      const currentMonth = now.getMonth();
-      const currentYear = now.getFullYear();
-
-      const sumToday = { amount: 0, count: 0 };
-      const sumWeek = { amount: 0, count: 0 };
-      const sumMonth = { amount: 0, count: 0 };
-      const sumYear = { amount: 0, count: 0 };
-
-      bookings.forEach((b) => {
-        const paid = Number(b.amountPaid);
-        if (!paid || paid <= 0) return;
-
-        // Use booking date (YYYY-MM-DD) when available, otherwise fallback to createdAtMs
-        let refDate;
-        if (b.date && /^\d{4}-\d{2}-\d{2}$/.test(b.date)) {
-          const [y, m, d] = b.date.split('-').map(Number);
-          refDate = new Date(y, m - 1, d);
-        } else {
-          refDate = new Date(b.createdAtMs || Date.now());
-        }
-        const refMs = refDate.getTime();
-
-        if (refMs >= startOfToday && refMs <= endOfToday) {
-          sumToday.amount += paid;
-          sumToday.count += 1;
-        }
-        if (refMs >= startOfWeek && refMs <= endOfWeek) {
-          sumWeek.amount += paid;
-          sumWeek.count += 1;
-        }
-        if (refDate.getMonth() === currentMonth && refDate.getFullYear() === currentYear) {
-          sumMonth.amount += paid;
-          sumMonth.count += 1;
-        }
-        if (refDate.getFullYear() === currentYear) {
-          sumYear.amount += paid;
-          sumYear.count += 1;
-        }
-      });
-
-      const fmtPeso = (val) => '₱' + val.toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-      const fmtCount = (n) => `${n} paid ${n === 1 ? 'booking' : 'bookings'}`;
-
-      document.getElementById('earnToday').textContent = fmtPeso(sumToday.amount);
-      document.getElementById('earnTodayCount').textContent = fmtCount(sumToday.count);
-      document.getElementById('earnWeek').textContent = fmtPeso(sumWeek.amount);
-      document.getElementById('earnWeekCount').textContent = fmtCount(sumWeek.count);
-      document.getElementById('earnMonth').textContent = fmtPeso(sumMonth.amount);
-      document.getElementById('earnMonthCount').textContent = fmtCount(sumMonth.count);
-      document.getElementById('earnYear').textContent = fmtPeso(sumYear.amount);
-      document.getElementById('earnYearCount').textContent = fmtCount(sumYear.count);
 
       const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
 
@@ -972,38 +802,18 @@
         ]
       };
 
-      try {
-        if (useSupabase) {
-          const { error } = await supabase
-            .from('hc_bookings')
-            .update({
-              status: activeAction.status,
-              therapist_message: msg
-            })
-            .eq('id', activeAction.bookingId);
-          if (error) throw error;
-
-          await supabase.from('hc_booking_history').insert([{
-            booking_id: activeAction.bookingId,
-            status: activeAction.status,
-            action: activeAction.status,
-            note: msg || `Marked as ${activeAction.status}`
-          }]);
-
-          await loadSupabaseBookings();
-        } else {
-          const target = bookings.find((b) => b.id === activeAction.bookingId);
-          if (target) Object.assign(target, updates);
-          saveLocalBookings();
-          renderBookings();
-        }
-
-        showToast(`Request ${activeAction.status.toLowerCase()} successfully.`);
-        closeActionModal();
-      } catch (err) {
-        console.error('Action update error:', err);
-        showToast('Could not update booking status.');
+      if (useFirestore && fbUser && db) {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'hc_bookings', activeAction.bookingId);
+        await updateDoc(ref, updates);
+      } else {
+        const target = bookings.find((b) => b.id === activeAction.bookingId);
+        if (target) Object.assign(target, updates);
+        saveLocalBookings();
+        renderBookings();
       }
+
+      showToast(`Request ${activeAction.status.toLowerCase()} successfully.`);
+      closeActionModal();
     });
 
     // Open Payment Modal
@@ -1033,13 +843,12 @@
 
       const amount = Number(document.getElementById('paymentAmountInput').value);
       const notes = document.getElementById('paymentNotesInput').value.trim();
-      const safeAmount = isNaN(amount) ? 0 : amount;
       const targetBooking = bookings.find((b) => b.id === activePaymentBookingId);
       const nowMs = Date.now();
       const prevHistory = Array.isArray(targetBooking?.history) ? targetBooking.history : [];
 
       const updates = {
-        amountPaid: safeAmount,
+        amountPaid: isNaN(amount) ? 0 : amount,
         paymentNotes: notes,
         updatedAtMs: nowMs,
         history: [
@@ -1047,44 +856,24 @@
           {
             status: targetBooking?.status || 'Accepted',
             action: 'Payment Updated',
-            note: `₱${safeAmount.toLocaleString('en-PH')}${notes ? ' (' + notes + ')' : ''}`,
+            note: `₱${(isNaN(amount) ? 0 : amount).toLocaleString('en-PH')}${notes ? ' (' + notes + ')' : ''}`,
             timestampMs: nowMs
           }
         ]
       };
 
-      try {
-        if (useSupabase) {
-          const { error } = await supabase
-            .from('hc_bookings')
-            .update({
-              amount_paid: safeAmount,
-              payment_notes: notes
-            })
-            .eq('id', activePaymentBookingId);
-          if (error) throw error;
-
-          await supabase.from('hc_booking_history').insert([{
-            booking_id: activePaymentBookingId,
-            status: targetBooking?.status || 'Accepted',
-            action: 'Payment Updated',
-            note: `₱${safeAmount.toLocaleString('en-PH')}${notes ? ' (' + notes + ')' : ''}`
-          }]);
-
-          await loadSupabaseBookings();
-        } else {
-          const target = bookings.find((b) => b.id === activePaymentBookingId);
-          if (target) Object.assign(target, updates);
-          saveLocalBookings();
-          renderBookings();
-        }
-
-        showToast('Payment record saved.');
-        closePaymentModal();
-      } catch (err) {
-        console.error('Payment update error:', err);
-        showToast('Could not save payment record.');
+      if (useFirestore && fbUser && db) {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'hc_bookings', activePaymentBookingId);
+        await updateDoc(ref, updates);
+      } else {
+        const target = bookings.find((b) => b.id === activePaymentBookingId);
+        if (target) Object.assign(target, updates);
+        saveLocalBookings();
+        renderBookings();
       }
+
+      showToast('Payment record saved.');
+      closePaymentModal();
     });
 
     // Export Records to CSV
